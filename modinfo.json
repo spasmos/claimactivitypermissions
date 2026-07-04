@@ -1,0 +1,18 @@
+﻿{
+  "type": "code",
+  "modid": "claimactivitypermissions",
+  "name": "ClaimActivityPermissions",
+  "side": "universal",
+  "requiredOnClient": true,
+  "requiredOnServer": true,
+  "authors": [
+    "spasmos"
+  ],
+  "description": "Adds configurable delegated activity permissions inside claims, including crop harvesting, stone knapping and delegated block reinforcement without granting full build/break access.",
+  "version": "1.1.0",
+  "dependencies": {
+    "game": "1.22.0"
+  }
+}
+
+

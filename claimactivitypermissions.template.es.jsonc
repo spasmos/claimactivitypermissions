@@ -1,0 +1,507 @@
+{
+  // Plantilla de ClaimActivityPermissions
+  // Copia las partes que necesites a ModConfig/claimactivitypermissions.json despues del primer arranque del servidor.
+  // Consulta README.es.md para el flujo de uso y diagnostico.
+  //
+  // Si AllowedClaimIds, AllowedClaimOwnerNames y AllowedClaimDescriptions estan vacios,
+  // la regla puede aplicar a cualquier claim.
+  //
+  // Recomendado para configuraciones estables: guarda las claims con una descripcion/nombre claro
+  // y apuntalas con AllowedClaimDescriptions. Aunque las herramientas de gestion pueden pedir
+  // descripcion al guardar, evita descripciones genericas o dificiles de identificar.
+  //
+  // AllowedClaimIds usa el mismo id por propietario que muestra vanilla con /land list.
+  // Es comodo, pero puede cambiar si se borran o recrean claims porque el id visible
+  // se basa en el orden de las claims, no en un GUID permanente.
+  // Ejemplo: si /land list muestra "1: Mercado", anade 1 a AllowedClaimIds.
+  // Los nombres/uids de propietario y fragmentos de descripcion tambien estan disponibles como filtros.
+
+  // Prioridad de reglas: se evalua por actividad y bloque.
+  // Si varias entradas de Claims coinciden con la posicion, se revisan en orden
+  // hasta encontrar una regla que permita esa actividad y ese bloque concreto.
+  // Pon reglas especificas primero si quieres que puedan denegar/limitar casos concretos.
+
+  "RequireUseAccess": true,
+  // Activalo solo para diagnostico. En produccion es mejor mantenerlo en false
+  // para evitar una linea de log por cada accion delegada permitida/denegada.
+  "LogDelegatedActions": false,
+
+  "Claims": [
+    {
+      "Name": "Ejemplo ciudad inicial",
+      "Enabled": true,
+
+      // Deja todos los filtros vacios para aplicar esta regla a cualquier claim.
+      // Recomendado: anade fragmentos de descripcion estables a AllowedClaimDescriptions.
+      // Los ids de claim son utiles, pero pueden cambiar si se borran o recrean claims.
+      "AllowedClaimIds": [],
+      "AllowedClaimOwnerNames": [],
+      "AllowedClaimDescriptions": [],
+
+      "Activities": {
+        "Farming": {
+          "Enabled": true,
+          "PrivilegeCode": "cityfarm",
+          // Si true, ademas del privilegio cityfarm el jugador necesita permiso vanilla Use en la claim.
+          // Si quieres que cityfarm baste para plantar/fertilizar/cosechar dentro de claims de ciudad,
+          // ponlo en false en esa regla.
+          "RequireUseAccess": true,
+
+          // Valor seguro por defecto: los jugadores pueden cosechar cultivos maduros,
+          // pero no romper cultivos inmaduros.
+          "AllowPlantSeeds": true,
+          "AllowFertilize": true,
+          "AllowHarvestRipeCrops": true,
+          "AllowBreakUnripeCrops": false,
+          "RequireCropOnFarmland": true,
+
+          "AllowedCropCodePrefixes": [
+            "game:crop-"
+          ],
+          "AllowedCropCodes": [],
+
+          // Las listas de denegacion ganan sobre las listas de permiso.
+          "DeniedCropCodePrefixes": [],
+          "DeniedCropCodes": [],
+
+          "AllowedFarmlandCodePrefixes": [
+            "game:farmland-"
+          ]
+        },
+
+        "Foraging": {
+          "Enabled": true,
+          "PrivilegeCode": "cityforage",
+          "RequireUseAccess": true,
+          "AllowBreakAllowedBlocks": true,
+
+          // Valores conservadores para vida en ciudad.
+          // Las variantes tallplant-*-normal-* permiten el primer corte de juncos/papiros
+          // con cuchillo, pero no la fase harvested que arranca la raiz.
+          "AllowedBlockCodePrefixes": [
+            "game:tallgrass-",
+            "game:reeds-",
+            "game:tallplant-coopersreed-land-normal-",
+            "game:tallplant-coopersreed-water-normal-",
+            "game:tallplant-coopersreed-ice-normal-",
+            "game:tallplant-papyrus-land-normal-",
+            "game:tallplant-papyrus-water-normal-",
+            "game:tallplant-papyrus-ice-normal-",
+            "game:tallplant-brownsedge-land-normal-",
+            "artofgrowing:talldrygrass-",
+            "game:mushroom-"
+          ],
+          "AllowedBlockCodes": [],
+
+          // Protege decoracion y plantas persistentes por defecto.
+          "DeniedBlockCodePrefixes": [
+            "game:flower-",
+            "game:bush-",
+            "game:berrybush-"
+          ],
+          "DeniedBlockCodes": []
+        },
+
+        "Forestry": {
+          // Modulo avanzado. Desactivado y vacio por defecto.
+          // Uso recomendado: crea una claim separada para farmear madera, por ejemplo con descripcion "Granja de madera",
+          // y luego crea una regla especifica para esa claim antes de cualquier regla amplia/generica.
+          "Enabled": false,
+          "PrivilegeCode": "citywoodcut",
+          "RequireUseAccess": true,
+          "AllowBreakAllowedBlocks": true,
+          "AllowPlantTreeSeeds": true,
+
+          // Ejemplo solo para una claim dedicada a granja de madera.
+          // Incluye troncos, troncos descortezados, troncos podridos, hojas normales y hojas con ramas.
+          // Incluye "game:sapling-" aqui si tambien quieres permitir retirar/recolocar arboles jovenes plantados.
+          // "AllowedBlockCodePrefixes": [ "game:log-", "game:debarkedlog-", "game:rottenlog-", "game:leaves-", "game:leavesbranchy-", "game:sapling-" ],
+          "AllowedBlockCodePrefixes": [],
+          "AllowedBlockCodes": [],
+
+          // Semillas/plantones que pueden colocarse para reponer arboles talados.
+          "AllowedPlantableCodePrefixes": [
+            "game:sapling-"
+          ],
+          "AllowedPlantableCodes": [],
+          "DeniedPlantableCodePrefixes": [],
+          "DeniedPlantableCodes": [],
+
+          "DeniedBlockCodePrefixes": [],
+          "DeniedBlockCodes": []
+        },
+
+        "Beekeeping": {
+          // Modulo avanzado para claims apicolas/agricolas.
+          // Permite usar, recoger y recolocar colmenas configuradas solo sobre soportes permitidos.
+          // Uso recomendado: activalo en claims concretas con mesas/soportes preparados para extraer miel.
+          "Enabled": false,
+          "PrivilegeCode": "citybeekeeping",
+          "RequireUseAccess": true,
+          "AllowUseAllowedBlocks": true,
+          "AllowBreakAllowedBlocks": true,
+          "AllowPlaceAllowedBlocks": true,
+
+          "AllowedHiveBlockCodePrefixes": [
+            "game:skep-",
+            "game:beehive-",
+            "game:wildbeehive-",
+            "game:ceramicbeehive-",
+            "game:beehiveceramic-",
+            "fromgoldencombs:hivetop-",
+            "fromgoldencombs:ceramicbroodpot-"
+          ],
+          "AllowedHiveBlockCodes": [],
+          "DeniedHiveBlockCodePrefixes": [],
+          "DeniedHiveBlockCodes": [],
+
+          // Soportes sobre los que se permite colocar colmenas.
+          "AllowedSupportBlockCodePrefixes": [
+            "game:table-"
+          ],
+          "AllowedSupportBlockCodes": []
+        },
+
+        "Toolsmithing": {
+          // Modulo avanzado para estaciones del mod Toolsmith.
+          // Permite usar mesas de trabajo y piedras de afilar configuradas sin abrir Use/build general.
+          // Uso recomendado: activalo solo en talleres o zonas publicas donde quieras permitir reforja/desmontaje.
+          "Enabled": false,
+          "PrivilegeCode": "citytoolsmith",
+          "RequireUseAccess": true,
+          "AllowUseAllowedBlocks": true,
+
+          // Apagado por defecto: usar la estacion no deberia implicar poder romperla o colocarla.
+          "AllowBreakAllowedBlocks": false,
+          // Algunas funciones internas del mod Toolsmith piden BuildOrBreak aunque no esten rompiendo la estacion.
+          // Mantenlo en true para permitir esas acciones sin abrir la rotura real de la mesa.
+          "AllowInternalBuildOrBreakAccess": true,
+
+          "AllowedBlockCodePrefixes": [
+            "toolsmith:workbench-",
+            "toolsmith:grindstone-",
+            "game:barrel"
+          ],
+          "AllowedBlockCodes": [],
+
+          "DeniedBlockCodePrefixes": [],
+          "DeniedBlockCodes": []
+        },
+
+        "InteractionRestrictions": {
+          // Modulo avanzado para denegaciones explicitas dentro de claims coincidentes.
+          // Usalo para estaciones publicas donde los jugadores pueden usar un bloque pero no recogerlo.
+          // Ejemplo: permitir verter metal en moldes mediante Use vanilla, pero impedir coger el bloque molde.
+          "Enabled": false,
+
+          "BlockPickup": {
+            "Enabled": true,
+            "BypassPrivileges": [
+              "root",
+              "controlserver"
+            ],
+
+            "DeniedBlockCodePrefixes": [
+              "game:toolmold-",
+              "game:ingotmold-",
+              "fromgoldencombs:ceramicbroodpot-"
+            ],
+            "DeniedBlockCodes": []
+          }
+        },
+
+        "SignWriting": {
+          // Modulo avanzado para editar carteles vanilla sin abrir Use general.
+          // Permite que jugadores con citysignwrite escriban nombres, avisos o mensajes en zonas configuradas.
+          // Si un admin edita un cartel, el mod puede marcarlo como protegido para evitar que jugadores borren instrucciones oficiales.
+          "Enabled": false,
+          "PrivilegeCode": "citysignwrite",
+          "RequireUseAccess": true,
+          "AllowEditAllowedSigns": true,
+          "ProtectAdminEditedSigns": true,
+          "AdminProtectionPrivileges": [
+            "root",
+            "controlserver"
+          ],
+
+          "AllowedBlockCodePrefixes": [
+            "game:sign-"
+          ],
+          "AllowedBlockCodes": [],
+
+          "DeniedBlockCodePrefixes": [],
+          "DeniedBlockCodes": []
+        },
+
+        "PitKilnWork": {
+          // Modulo avanzado para claims dedicadas a hornos de pozo y hornos bajos.
+          // Permite colocar piezas crudas, paja/hierba seca, palos/lena, usar pitkiln y horno bajo,
+          // y recoger/romper resultados dentro de claims muy acotadas.
+          "Enabled": false,
+          "PrivilegeCode": "citykiln",
+          "RequireUseAccess": true,
+          "AllowUseAllowedBlocks": true,
+          "AllowBreakAllowedBlocks": true,
+          "AllowPlaceAllowedItems": true,
+
+          "AllowedBlockCodePrefixes": [
+            "game:pitkiln",
+            "game:firepit-construct",
+            "game:bloomerybase-",
+            "game:bloomerychimney"
+          ],
+          "AllowedBlockCodes": [],
+          "DeniedBlockCodePrefixes": [],
+          "DeniedBlockCodes": [],
+
+          "AllowedItemCodePrefixes": [
+            "game:drygrass",
+            "game:firewood",
+            "game:stick",
+            "game:rawbrick-",
+            "game:clay-",
+            "game:clayworkitem-",
+            "game:claypot-",
+            "game:bowl-",
+            "game:crucible-",
+            "game:mold-",
+            "game:toolmold-",
+            "game:ingotmold-",
+            "game:anvilmold-",
+            "game:storagevessel-",
+            "game:bloomerybase-",
+            "game:bloomerychimney",
+            "game:ore-",
+            "game:nugget-",
+            "game:coal-",
+            "game:charcoal",
+            "game:coke"
+          ],
+          "AllowedItemCodes": [],
+          "DeniedItemCodePrefixes": [],
+          "DeniedItemCodes": []
+        },
+
+        "CharcoalBurning": {
+          // Modulo avanzado para claims dedicadas a carboneras.
+          // Permite colocar lena, cubrir con tierra compacta, encender la carbonera y romper/recoger carbon.
+          "Enabled": false,
+          "PrivilegeCode": "citycharcoal",
+          "RequireUseAccess": true,
+          "AllowUseAllowedBlocks": true,
+          "AllowBreakAllowedBlocks": true,
+          "AllowPlaceAllowedItems": true,
+
+          "AllowedBlockCodePrefixes": [
+            "game:firewoodpile",
+            "game:charcoalpit",
+            "game:charcoalpile-",
+            "game:packeddirt"
+          ],
+          "AllowedBlockCodes": [],
+          "DeniedBlockCodePrefixes": [],
+          "DeniedBlockCodes": [],
+
+          "AllowedItemCodePrefixes": [
+            "game:firewood",
+            "game:drygrass",
+            "game:stick",
+            "game:packeddirt",
+            "game:soil-"
+          ],
+          "AllowedItemCodes": [],
+          "DeniedItemCodePrefixes": [],
+          "DeniedItemCodes": []
+        },
+
+        "PanningWork": {
+          // Modulo avanzado para claims dedicadas al bateo.
+          // Permite colocar y recoger bloques bateables concretos sin abrir construccion general.
+          // Uso recomendado: activalo solo en una claim pequena preparada para arena, grava y suelo oseo.
+          "Enabled": false,
+          "PrivilegeCode": "citypanning",
+          "RequireUseAccess": true,
+          "AllowPlaceAllowedBlocks": true,
+          "AllowBreakAllowedBlocks": true,
+          "AllowUseAllowedBlocks": true,
+
+          // Si true, el bloque tambien debe declarar el atributo vanilla pannable.
+          // Esto evita que un prefijo demasiado amplio permita bloques parecidos pero no pensados para bateo.
+          "RequirePannableAttribute": true,
+
+          "AllowedBlockCodePrefixes": [
+            "game:sand-",
+            "game:sandwavy-",
+            "game:gravel-",
+            "game:bonysoil-"
+          ],
+          "AllowedBlockCodes": [
+            "game:bonysoil"
+          ],
+
+          // Bloques a los que se permite apuntar con un plato de bateo ya cargado estando en agua.
+          // Estos bloques NO quedan permitidos para colocar ni romper por esta actividad.
+          // Anade aqui el suelo/fondo preparado de la zona de bateo, por ejemplo caminos, tablas o piedra.
+          "AllowedPanTargetBlockCodePrefixes": [],
+          "AllowedPanTargetBlockCodes": [],
+
+          "DeniedBlockCodePrefixes": [],
+          "DeniedBlockCodes": []
+        },
+
+        "HarvestProcessing": {
+          // Modulo avanzado para secado y procesado post-cosecha del mod Art of Growing.
+          // Permite amontonar haces de cosecha en el suelo como artofgrowing:haystorage,
+          // interactuar con la pila y trillar/procesar haces secos sin abrir build/break general.
+          // Uso recomendado: activalo solo en una claim pequena preparada para secadero.
+          "Enabled": false,
+          "PrivilegeCode": "cityharvestprocessing",
+          "RequireUseAccess": true,
+          "AllowPlaceGroundStorables": true,
+          "AllowUseGroundStorage": true,
+          "AllowBreakGroundStorage": false,
+
+          "AllowedHeldItemCodePrefixes": [
+            "artofgrowing:grainbundle-",
+            "artofgrowing:flaxbundle-"
+          ],
+          "AllowedHeldItemCodes": [],
+          "DeniedHeldItemCodePrefixes": [],
+          "DeniedHeldItemCodes": [],
+
+          "AllowedStorageBlockCodePrefixes": [],
+          "AllowedStorageBlockCodes": [
+            "artofgrowing:haystorage"
+          ],
+          "DeniedStorageBlockCodePrefixes": [],
+          "DeniedStorageBlockCodes": [],
+
+          // Si estas listas quedan vacias, se permite crear la pila sobre cualquier soporte
+          // que Art of Growing acepte. Si quieres acotar la zona, anade aqui los bloques de suelo preparados.
+          "AllowedSupportBlockCodePrefixes": [],
+          "AllowedSupportBlockCodes": []
+        },
+
+        "Maintenance": {
+          "Enabled": true,
+          "PrivilegeCode": "citymaintenance",
+          "RequireUseAccess": true,
+          "AllowBreakAllowedBlocks": true,
+          "AllowUseAllowedBlocks": true,
+
+          // Cajon generico de mantenimiento: anade aqui solo bloques explicitos de bajo riesgo.
+          // Por defecto permite cubos de madera y antorchas para que jugadores con citymaintenance puedan
+          // cogerlos/colocarlos/usarlos sin recibir permiso general de construir/romper en la claim.
+          // Esto NO abre automaticamente la mecanica de llenar/vaciar cubos en mano sobre liquidos del mundo.
+          // AllowBillposting es una integracion especial para el mod Billposting.
+          // Permite que jugadores con este privilegio de mantenimiento peguen pergaminos como carteles
+          // dentro de claims coincidentes sin conceder construir/romper sobre la pared o bloque soporte.
+          "AllowBillposting": true,
+          "AllowedBillpostingEntityCodes": [
+            "billposting:billpost"
+          ],
+
+          "AllowedBlockCodePrefixes": [
+            "game:woodbucket",
+            "game:torch-"
+          ],
+          "AllowedBlockCodes": [],
+
+          // Objetos en mano que colocan entidades o construcciones en el mundo en lugar de bloques normales.
+          // Cubre embarcaciones vanilla y del mod BarkCanoe sin abrir construir/romper general.
+          // game:roller coloca el sitio de construccion de barco/balsa vanilla.
+          // barkcanoe:barkcanoe- cubre las canoas del mod BarkCanoe.
+          "AllowedHeldItemCodePrefixes": [
+            "game:boat-",
+            "game:raft-",
+            "barkcanoe:barkcanoe-"
+          ],
+          "AllowedHeldItemCodes": [
+            "game:roller"
+          ],
+
+          // Restricciones opcionales del bloque objetivo para objetos en mano concretos.
+          // Ejemplo recomendado: permitir embarcaciones solo sobre agua salada para evitar
+          // que jugadores dejen entidades con propiedad en cualquier punto de la claim.
+          // game:roller queda fuera porque coloca un sitio de construccion, no una embarcacion propietaria directa.
+          "HeldItemPlacementTargetRestrictions": [
+            {
+              "HeldItemCodePrefixes": [
+                "game:boat-",
+                "game:raft-",
+                "barkcanoe:barkcanoe-"
+              ],
+              "HeldItemCodes": [],
+              "AllowedTargetBlockCodePrefixes": [
+                "game:saltwater-"
+              ],
+              "AllowedTargetBlockCodes": []
+            }
+          ],
+
+          // Las listas de denegacion siguen ganando sobre las listas de permiso.
+          "DeniedBlockCodePrefixes": [],
+          "DeniedBlockCodes": [],
+          "DeniedHeldItemCodePrefixes": [],
+          "DeniedHeldItemCodes": []
+        },
+
+        "Knapping": {
+          "Enabled": true,
+          "PrivilegeCode": "cityknap",
+          // Si true, ademas del privilegio cityknap el jugador necesita permiso vanilla Use en la claim.
+          // Para permitir tallado publico controlado sin abrir el uso vanilla de toda la claim,
+          // ponlo en false en esa regla.
+          "RequireUseAccess": true,
+
+          // Permite tallar pedernal/piedra y trabajar sobre la superficie de tallado
+          // dentro de claims coincidentes sin conceder build/break general.
+          // Cubre el flujo vanilla de pedernal, piedras sueltas y knappingsurface.
+          "AllowKnapping": true,
+          "AllowedBlockCodePrefixes": [
+            "game:loosestones-",
+            "game:looseflints-"
+          ],
+          "AllowedBlockCodes": [
+            "game:knappingsurface"
+          ],
+
+          // Materiales base que pueden iniciar el tallado incluso cuando la comprobacion
+          // de claim cae sobre el bloque destino vacio donde se creara la superficie.
+          "AllowedBaseMaterialCodePrefixes": [
+            "game:stone-"
+          ],
+          "AllowedBaseMaterialCodes": [
+            "game:flint"
+          ],
+
+          // Anade aqui exclusiones si una familia de piedras o superficie no debe usarse en una claim concreta.
+          "DeniedBaseMaterialCodePrefixes": [],
+          "DeniedBaseMaterialCodes": [],
+          "DeniedBlockCodePrefixes": [],
+          "DeniedBlockCodes": []
+        },
+
+        "Reinforcement": {
+          "Enabled": true,
+          "PrivilegeCode": "protectblocks",
+          "RequireUseAccess": true,
+
+          // Bloques que los jugadores pueden reforzar/bloquear dentro de claims coincidentes.
+          "AllowedBlockCodePrefixes": [
+            "game:chest-",
+            "game:trunk-",
+            "game:door-",
+            "game:trapdoor-",
+            "game:barrel-"
+          ],
+          "AllowedBlockCodes": [],
+
+          // Anade aqui bloques sensibles si un prefijo amplio se vuelve demasiado permisivo.
+          "DeniedBlockCodePrefixes": [],
+          "DeniedBlockCodes": []
+        }
+      }
+    }
+  ]
+}
